@@ -55,14 +55,21 @@ jobs:
   # ── Integration test matrix ─────────────────────────────────────────────────
   test-action:
     name: Integration Test (${{ matrix.os }} / ${{ matrix.method }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     needs: test-typescript
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2022]
+        os: [ubuntu-latest, macos-self-hosted, windows-2022]
         method: [auto, npm, release]
+        include:
+          - os: ubuntu-latest
+            runner: ubuntu-latest
+          - os: macos-self-hosted
+            runner: [self-hosted, macOS]
+          - os: windows-2022
+            runner: windows-2022
 
     steps:
       - name: Checkout
@@ -98,13 +105,19 @@ jobs:
   # ── go install method test ──────────────────────────────────────────────────
   test-action-go:
     name: Integration Test (${{ matrix.os }} / go)
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     needs: test-typescript
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2022]
+        include:
+          - os: ubuntu-latest
+            runner: ubuntu-latest
+          - os: macos-self-hosted
+            runner: [self-hosted, macOS]
+          - os: windows-2022
+            runner: windows-2022
 
     steps:
       - name: Checkout
@@ -130,13 +143,19 @@ jobs:
   # ── pip install method test ──────────────────────────────────────────────────
   test-action-pip:
     name: Integration Test (${{ matrix.os }} / pip)
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
     needs: test-typescript
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2022]
+        include:
+          - os: ubuntu-latest
+            runner: ubuntu-latest
+          - os: macos-self-hosted
+            runner: [self-hosted, macOS]
+          - os: windows-2022
+            runner: windows-2022
 
     steps:
       - name: Checkout
