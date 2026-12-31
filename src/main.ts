@@ -372,7 +372,7 @@ async function installViaRelease(version: string): Promise<boolean> {
 
     const targetStr = getTarget()
     const ext = process.platform === 'win32' ? '.zip' : '.tar.gz'
-    const assetName = `unirtm_${targetStr}${ext}`
+    const assetName = `unirtm_${resolvedVersion}_${targetStr}${ext}`
     const githubProxy =
       core.getInput('github_proxy').trim() ||
       process.env.GITHUB_PROXY?.trim() ||
@@ -814,7 +814,7 @@ export async function processCacheKeyTemplate(
 
 /**
  * Return the platform-arch string matching goreleaser naming:
- * e.g. Linux_x86_64, Darwin_arm64, Windows_x86_64
+ * e.g. linux_amd64, darwin_arm64, windows_amd64
  */
 function getTarget(): string {
   const osName = getPlatformName()
@@ -825,11 +825,11 @@ function getTarget(): string {
 function getPlatformName(): string {
   switch (process.platform) {
     case 'linux':
-      return 'Linux'
+      return 'linux'
     case 'darwin':
-      return 'Darwin'
+      return 'darwin'
     case 'win32':
-      return 'Windows'
+      return 'windows'
     default:
       throw new Error(`Unsupported platform: ${process.platform}`)
   }
@@ -838,13 +838,13 @@ function getPlatformName(): string {
 function getArchName(): string {
   switch (process.arch) {
     case 'x64':
-      return 'x86_64'
+      return 'amd64'
     case 'ia32':
-      return 'i386'
+      return '386'
     case 'arm64':
       return 'arm64'
     case 'arm':
-      return 'armv6'
+      return 'armv7'
     default:
       throw new Error(`Unsupported arch: ${process.arch}`)
   }

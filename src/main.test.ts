@@ -542,7 +542,7 @@ describe('main.ts', () => {
           expect.arrayContaining([
             '-fsSL',
             expect.stringContaining(
-              'https://github.com/snowdreamtech/UniRTM/releases/download/v1.5.0/unirtm_Linux_x86_64.tar.gz'
+              'https://github.com/snowdreamtech/UniRTM/releases/download/v1.5.0/unirtm_1.5.0_linux_amd64.tar.gz'
             )
           ])
         )
@@ -571,7 +571,7 @@ describe('main.ts', () => {
           expect.arrayContaining([
             '-fsSL',
             expect.stringContaining(
-              'https://github.com/snowdreamtech/UniRTM/releases/download/v1.5.0/unirtm_Windows_x86_64.zip'
+              'https://github.com/snowdreamtech/UniRTM/releases/download/v1.5.0/unirtm_1.5.0_windows_amd64.zip'
             )
           ])
         )
@@ -631,7 +631,7 @@ describe('main.ts', () => {
             arg =>
               typeof arg === 'string' &&
               arg.includes(
-                'https://mirror.example.com/https://github.com/snowdreamtech/UniRTM/releases/download/v1.5.0/unirtm_Linux_arm64.tar.gz'
+                'https://mirror.example.com/https://github.com/snowdreamtech/UniRTM/releases/download/v1.5.0/unirtm_1.5.0_linux_arm64.tar.gz'
               )
           )
         ).toBe(true)
