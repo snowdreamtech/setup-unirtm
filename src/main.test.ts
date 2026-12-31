@@ -919,5 +919,45 @@ describe('main.ts', () => {
       expect(h1).toHaveLength(64)
       expect(h1).toBe(h2)
     })
+
+    it('includes mise_env, install_args_hash, and .mise.toml config hash in cache keys', async () => {
+      process.env.MISE_ENV = 'ci,prod'
+      ;(core.getInput as Mock).mockImplementation(input => {
+        if (input === 'cache_key_prefix') return 'setup-unirtm-v1'
+        if (input === 'install_args') return 'python --force node'
+        return ''
+      })
+      Object.defineProperty(process, 'platform', { value: 'linux' })
+      Object.defineProperty(process, 'arch', { value: 'x64' })
+
+      const dirent = (name: string, isFile: boolean): fs.Dirent =>
+        ({
+          name,
+          isFile: () => isFile,
+          isDirectory: () => !isFile
+        }) as unknown as fs.Dirent
+
+      vi.spyOn(fs, 'readdirSync').mockImplementation((dir => {
+        if (dir === process.cwd()) {
+          return [dirent('.mise.toml', true)] as unknown as ReturnType<
+            typeof fs.readdirSync
+          >
+        }
+        return [] as unknown as ReturnType<typeof fs.readdirSync>
+      }) as typeof fs.readdirSync)
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(Buffer.from('[tools]'))
+
+      const key1 = await processCacheKeyTemplate('{{default}}', '0.25.7')
+      ;(core.getInput as Mock).mockImplementation(input => {
+        if (input === 'cache_key_prefix') return 'setup-unirtm-v1'
+        if (input === 'install_args') return 'node python'
+        return ''
+      })
+      const key2 = await processCacheKeyTemplate('{{default}}', '0.25.7')
+
+      expect(key1).toContain('-0.25.7-ci-prod-')
+      expect(key1).not.toContain('no-config')
+      expect(key1).toBe(key2)
+    })
   })
 })

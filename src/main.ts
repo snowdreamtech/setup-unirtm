@@ -14,6 +14,8 @@ const UNIRTM_CONFIG_FILENAMES = new Set([
   'unirtm.toml',
   'unirtm.lock',
   '.unirtm.lock',
+  '.mise.toml',
+  'mise.toml',
   '.tool-versions'
 ])
 
@@ -21,6 +23,8 @@ const DEFAULT_CACHE_KEY_TEMPLATE =
   '{{cache_key_prefix}}-{{platform}}' +
   '{{#if version}}-{{version}}{{/if}}' +
   '{{#if unirtm_env}}-{{unirtm_env}}{{/if}}' +
+  '{{#if mise_env}}-{{mise_env}}{{/if}}' +
+  '{{#if install_args_hash}}-{{install_args_hash}}{{/if}}' +
   '-{{#if file_hash}}{{file_hash}}{{else}}no-config{{/if}}'
 
 const GITHUB_RELEASES_API =
@@ -711,24 +715,43 @@ export async function processCacheKeyTemplate(
   template: string,
   version: string
 ): Promise<string> {
+  const installArgs = core.getInput('install_args')
   const cacheKeyPrefix = core.getInput('cache_key_prefix') || 'setup-unirtm-v1'
   const unirtmEnv = process.env.UNIRTM_ENV?.replace(/,/g, '-') ?? ''
+  const miseEnv = process.env.MISE_ENV?.replace(/,/g, '-') ?? ''
   const platform = `${getPlatformArch()}-${getRunnerImageId()}`
 
   // Hash unirtm config files
   const fileHash = hashConfigFiles(process.cwd())
+
+  // Hash install args (sorted, flags excluded)
+  let installArgsHash = ''
+  if (installArgs) {
+    const tools = installArgs
+      .split(/\s+/)
+      .filter(a => !a.startsWith('-'))
+      .sort()
+      .join(' ')
+    if (tools) {
+      installArgsHash = crypto.createHash('sha256').update(tools).digest('hex')
+    }
+  }
 
   const baseData: Record<string, unknown> = {
     version,
     cache_key_prefix: cacheKeyPrefix,
     platform,
     file_hash: fileHash,
-    unirtm_env: unirtmEnv
+    unirtm_env: unirtmEnv,
+    mise_env: miseEnv,
+    install_args_hash: installArgsHash
   }
 
   const defaultKeyParts = [cacheKeyPrefix, platform]
   if (version) defaultKeyParts.push(version)
   if (unirtmEnv) defaultKeyParts.push(unirtmEnv)
+  if (miseEnv) defaultKeyParts.push(miseEnv)
+  if (installArgsHash) defaultKeyParts.push(installArgsHash)
   defaultKeyParts.push(fileHash || 'no-config')
   const defaultKey = defaultKeyParts.join('-')
 
