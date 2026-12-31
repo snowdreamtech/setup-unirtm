@@ -13,6 +13,24 @@ inputs:
       The version of unirtm to install (e.g. "0.0.1"). If empty, installs
       the latest release.
 
+  install:
+    required: false
+    default: 'false'
+    description: >-
+      If true, runs `unirtm install` after setting up unirtm.
+
+  install_args:
+    required: false
+    default: ''
+    description: >-
+      Arguments to pass to `unirtm install` (e.g. "node python").
+
+  trust:
+    required: false
+    default: 'false'
+    description: >-
+      If true, runs `unirtm trust` after setting up unirtm.
+
   github_token:
     required: false
     default: ${{ github.token }}

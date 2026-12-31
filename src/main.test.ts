@@ -13,7 +13,7 @@ import {
   processCacheKeyTemplate,
   renderCacheKeyTemplate,
   run,
-  saveUnigoCache
+  saveUnirtmCache
 } from './main.js'
 import './post.js'
 
@@ -734,27 +734,27 @@ describe('main.ts', () => {
   })
 
   describe('Unused exports and unsupported platforms', () => {
-    it('saveUnigoCache does nothing if no paths exist', async () => {
+    it('saveUnirtmCache does nothing if no paths exist', async () => {
       ;(fs.existsSync as Mock).mockReturnValue(false)
-      await saveUnigoCache('test-key')
+      await saveUnirtmCache('test-key')
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('No cache paths found on disk')
       )
     })
 
-    it('saveUnigoCache saves cache if paths exist', async () => {
+    it('saveUnirtmCache saves cache if paths exist', async () => {
       ;(fs.existsSync as Mock).mockReturnValue(true)
       ;(cache.saveCache as Mock).mockResolvedValue(123)
-      await saveUnigoCache('test-key')
+      await saveUnirtmCache('test-key')
       expect(core.info).toHaveBeenCalledWith(
         expect.stringContaining('Cache saved')
       )
     })
 
-    it('saveUnigoCache logs if cache already exists', async () => {
+    it('saveUnirtmCache logs if cache already exists', async () => {
       ;(fs.existsSync as Mock).mockReturnValue(true)
       ;(cache.saveCache as Mock).mockResolvedValue(-1)
-      await saveUnigoCache('test-key')
+      await saveUnirtmCache('test-key')
       expect(core.info).toHaveBeenCalledWith(
         expect.stringContaining('Cache already exists')
       )
@@ -958,6 +958,52 @@ describe('main.ts', () => {
       expect(key1).toContain('-0.25.7-ci-prod-')
       expect(key1).not.toContain('no-config')
       expect(key1).toBe(key2)
+    })
+  })
+
+  describe('trust and install inputs', () => {
+    it('runs unirtm trust and unirtm install with install_args when requested', async () => {
+      ;(core.getInput as Mock).mockImplementation(input => {
+        if (input === 'install_method') return 'npm'
+        if (input === 'install_args') return 'node python'
+        return ''
+      })
+      ;(core.getBooleanInput as Mock).mockImplementation(input => {
+        if (input === 'trust' || input === 'install') return true
+        return false
+      })
+
+      await run()
+
+      expect(exec.exec).toHaveBeenCalledWith('unirtm', ['trust'])
+      expect(exec.exec).toHaveBeenCalledWith('unirtm', [
+        'install',
+        'node',
+        'python'
+      ])
+    })
+
+    it('skips unirtm install on exact cache hit', async () => {
+      ;(core.getInput as Mock).mockImplementation(input => {
+        if (input === 'install_method') return 'npm'
+        if (input === 'cache_key') return 'exact-key'
+        return ''
+      })
+      ;(core.getBooleanInput as Mock).mockImplementation(input => {
+        if (input === 'cache' || input === 'install') return true
+        return false
+      })
+      ;(cache.restoreCache as Mock).mockResolvedValue('exact-key')
+
+      await run()
+
+      expect(core.notice).toHaveBeenCalledWith(
+        expect.stringContaining('skipping unirtm install')
+      )
+      expect(exec.exec).not.toHaveBeenCalledWith(
+        'unirtm',
+        expect.arrayContaining(['install'])
+      )
     })
   })
 })

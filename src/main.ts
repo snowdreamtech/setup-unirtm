@@ -87,7 +87,7 @@ export async function run(): Promise<void> {
     let cacheKey: string | undefined
     let cacheHit = false
     if (core.getBooleanInput('cache')) {
-      const result = await restoreUnigoCache(cacheVersion)
+      const result = await restoreUnirtmCache(cacheVersion)
       cacheKey = result.primaryKey
       cacheHit = result.hit
     } else {
@@ -95,7 +95,7 @@ export async function run(): Promise<void> {
     }
 
     // Always install unirtm to ensure the binary is correctly placed and PATH is set
-    const installed = await installUnigo(method, installVersion)
+    const installed = await installUnirtm(method, installVersion)
     if (!installed) {
       core.setFailed(
         `Failed to install unirtm@${installVersion} via method "${method}"`
@@ -108,9 +108,25 @@ export async function run(): Promise<void> {
     }
 
     // Verify installation
-    const installedVersion = await verifyUnigo()
+    const installedVersion = await verifyUnirtm()
     core.setOutput('unirtm-version', installedVersion)
     core.info(`unirtm ${installedVersion} is ready`)
+
+    // Run unirtm trust if requested
+    if (core.getBooleanInput('trust')) {
+      await runUnirtmTrust()
+    }
+
+    // Run unirtm install if requested (skip on exact cache hit — tools already restored)
+    if (core.getBooleanInput('install')) {
+      if (cacheHit) {
+        core.notice(
+          '⚡ Cache hit — skipping unirtm install (tools already restored from cache)'
+        )
+      } else {
+        await runUnirtmInstall()
+      }
+    }
 
     // Inject shims into GITHUB_PATH
     const shimsPath = getShimsPath()
@@ -243,7 +259,7 @@ function methodUsesRegistryLatest(method: InstallMethod): boolean {
   return method === 'npm' || method === 'pip'
 }
 
-async function installUnigo(
+async function installUnirtm(
   method: InstallMethod,
   version: string
 ): Promise<boolean> {
@@ -547,7 +563,7 @@ async function installViaGo(version: string): Promise<boolean> {
 /**
  * Verify unirtm is accessible and return its version string.
  */
-async function verifyUnigo(): Promise<string> {
+async function verifyUnirtm(): Promise<string> {
   core.startGroup('Verifying unirtm installation')
   try {
     const result = await exec.getExecOutput('unirtm', ['version'], {
@@ -558,6 +574,36 @@ async function verifyUnigo(): Promise<string> {
       .trim()
       .match(/(\d+\.\d+\.\d+(?:-[\w.]+)?)/)
     return versionMatch ? versionMatch[1] : result.stdout.trim()
+  } finally {
+    core.endGroup()
+  }
+}
+
+// ─── Run unirtm trust ─────────────────────────────────────────────────────────
+
+/**
+ * Run `unirtm trust` to trust the configuration file.
+ */
+async function runUnirtmTrust(): Promise<void> {
+  core.startGroup('Running: unirtm trust')
+  try {
+    await exec.exec('unirtm', ['trust'])
+  } finally {
+    core.endGroup()
+  }
+}
+
+// ─── Run unirtm install ───────────────────────────────────────────────────────
+
+/**
+ * Run `unirtm install [install_args]` to install tools defined in config.
+ */
+async function runUnirtmInstall(): Promise<void> {
+  const installArgs = core.getInput('install_args').trim()
+  const args = ['install', ...installArgs.split(/\s+/).filter(Boolean)]
+  core.startGroup(`Running: unirtm ${args.join(' ')}`)
+  try {
+    await exec.exec('unirtm', args)
   } finally {
     core.endGroup()
   }
@@ -586,7 +632,7 @@ function getCachePaths(): string[] {
  * Restore the unirtm installation from cache.
  * Supports primary key + OS-prefixed restore-keys for better hit rates.
  */
-async function restoreUnigoCache(
+async function restoreUnirtmCache(
   version: string
 ): Promise<{ primaryKey: string; hit: boolean }> {
   core.startGroup('Restoring unirtm cache')
@@ -617,7 +663,7 @@ async function restoreUnigoCache(
  * Save the unirtm installation to cache.
  * Called from post-action (src/post.ts) after the job completes.
  */
-async function saveUnigoCache(cacheKey: string): Promise<void> {
+async function saveUnirtmCache(cacheKey: string): Promise<void> {
   core.startGroup('Saving unirtm cache')
   const cachePaths = getCachePaths()
 
@@ -640,7 +686,7 @@ async function saveUnigoCache(cacheKey: string): Promise<void> {
 }
 
 // Export for use by post.ts
-export { saveUnigoCache, getCachePaths }
+export { saveUnirtmCache, getCachePaths }
 
 // ─── Cache Key Template ───────────────────────────────────────────────────────
 
