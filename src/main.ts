@@ -170,7 +170,15 @@ async function fetchLatestVersion(absoluteLatest: boolean): Promise<string> {
   core.startGroup(`Fetching target unirtm version (${targetDesc})`)
   try {
     const token = core.getInput('github_token')
-    const args = ['-fsSL', GITHUB_RELEASES_API]
+    const args = [
+      '-fsSL',
+      '--http1.1',
+      '--retry',
+      '3',
+      '--retry-delay',
+      '2',
+      GITHUB_RELEASES_API
+    ]
     if (token) {
       args.push('-H', `Authorization: Bearer ${token}`)
     }
@@ -454,6 +462,7 @@ async function downloadWithRetry(
       core.info(`Downloading (attempt ${attempt}/${maxRetries}): ${url}`)
       const code = await exec.exec('curl', [
         '-fsSL',
+        '--http1.1',
         '--retry',
         '3',
         '--retry-delay',
